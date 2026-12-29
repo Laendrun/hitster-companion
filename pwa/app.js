@@ -59,8 +59,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // "fr/aaaa0010/00123", or "fr/00123" for the first cards, whose link has no SKU
   function cardCode(url) {
-    const m = /hitstergame\.com\/([a-z]{2}(?:-[a-z]{2})?)\/(?:([a-z]{4}\d{4})\/)?(\d{1,5})\/?(?:[?#]|$)/i.exec(url);
+    const m = /hitstergame\.com\/([a-z]{2,10}(?:-[a-z]{2,4})?)\/(?:([a-z]{4}\d{4})\/)?(\d{1,5})\/?(?:[?#]|$)/i.exec(url);
     return m ? [m[1], m[2], m[3].padStart(5, '0')].filter(Boolean).join('/').toLowerCase() : null;
+  }
+
+  // Box codes are unique worldwide, so the language only counts for cards without one:
+  // "be/aaaa0082/00187" -> "aaaa0082/00187", but "fr/00002" stays as it is.
+  function matchKey(code) {
+    return code.split('/').slice(-2).join('/');
   }
 
   function indexIncluded(dataset) {
@@ -69,7 +75,7 @@ document.addEventListener('DOMContentLoaded', function () {
       for (const [sku, { cards }] of Object.entries(gamesets)) {
         for (const card of cards) {
           const code = [language, sku === 'none' ? '' : sku, card.CardNumber].filter(Boolean).join('/');
-          songs.set(code, { title: card.name, artist: card.artist, ids: { spotify: card.spotify_id, youtube: card.ytm_id } });
+          songs.set(matchKey(code), { title: card.name, artist: card.artist, ids: { spotify: card.spotify_id, youtube: card.ytm_id } });
         }
       }
     }
@@ -77,8 +83,9 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function findOnDevice(code) {
-    const saved = source.mode === 'included' ? null : source.savedCards().find(card => card.code === code);
-    return saved || included.get(code) || null;
+    const key = matchKey(code);
+    const saved = source.mode === 'included' ? null : source.savedCards().find(card => matchKey(card.code) === key);
+    return saved || included.get(key) || null;
   }
 
   async function findSong(code) {

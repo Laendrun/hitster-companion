@@ -37,6 +37,9 @@
   }
 
   const listPath = (id) => '/lists/' + id.split('/').map(encodeURIComponent).join('/');
+  // Hitster box lists were once "hitster/fr/aaaa0010" and are now "hitster/aaaa0010": treat both as one list.
+  const listKey = (id) => id.replace(/^hitster\/[^/]+\/(?=[a-z]{4}\d{4}$)/, 'hitster/');
+  const sameList = (a, b) => listKey(a.id) === listKey(b.id);
   const isCard = (c) => !!c && typeof c.code === 'string' && !!c.ids && typeof c.ids === 'object';
   const plural = (n) => n + (n > 1 ? ' titres' : ' titre');
 
@@ -53,11 +56,11 @@
     try {
       const m = localStorage.getItem(MODE_KEY);
       if (MODES.some(([k]) => k === m)) mode = m;
-    } catch (e) {}
+    } catch (e) { }
     try {
       const saved = JSON.parse(localStorage.getItem(LISTS_KEY) || '[]');
       lists = saved.filter((l) => l && typeof l.id === 'string' && Array.isArray(l.cards));
-    } catch (e) {}
+    } catch (e) { }
 
     // Keeps the previous lists when the browser refuses to store the new ones.
     function store(next) {
@@ -89,7 +92,9 @@
     const loadIndex = () =>
       run('Chargement…', async () => {
         const data = await get('/lists');
-        index = ((data && data.lists) || []).filter((l) => l.service === service);
+        index = ((data && data.lists) || [])
+          .filter((l) => l.service === service)
+          .sort((a, b) => b.count - a.count);
         return index.length ? '' : 'Aucune liste disponible pour le moment.';
       });
 
@@ -102,7 +107,8 @@
         if (data.unchanged) return 'Cette liste est déjà à jour.';
         const { name, revision } = data;
         const cards = (data.cards || []).filter(isCard);
-        const next = lists.filter((l) => l.id !== id).concat({ id, name, revision, cards });
+        const fresh = { id: data.id || id, name, revision, cards };
+        const next = lists.filter((l) => !sameList(l, fresh)).concat(fresh);
         return store(next)
           ? name + ' : ' + plural(cards.length) + ' sur cet appareil.'
           : 'Pas assez de place sur cet appareil pour cette liste.';
@@ -117,7 +123,7 @@
       mode = m;
       try {
         localStorage.setItem(MODE_KEY, m);
-      } catch (e) {}
+      } catch (e) { }
       status = '';
       onChange();
       draw();
@@ -181,7 +187,7 @@
             ]),
           );
         if (index)
-          for (const l of index.filter((i) => !lists.some((s) => s.id === i.id)))
+          for (const l of index.filter((i) => !lists.some((s) => sameList(s, i))))
             box.append(listRow(l.name, plural(l.count), [button('Télécharger', () => download(l.id))]));
         else box.append(button('Voir les listes disponibles', loadIndex));
       }
