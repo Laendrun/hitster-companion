@@ -8,6 +8,7 @@
  *   src.mode            'included' | 'saved' | 'live'
  *   src.savedCards()    cards of every downloaded list
  *   src.lookup(value)   card, or null when the API does not know it; throws when offline
+ *   src.openUrl(value, 'deezer')  address that opens the card's song on a service
  *   src.mount(element)  draws the settings
  *
  * A card is { code, title, artist, year, ids: { youtube, spotify, ... } }.
@@ -200,6 +201,9 @@
       get mode() { return mode; },
       savedCards: () => lists.flatMap((l) => l.cards),
       lookup,
+      // Page to open in a tab: goes to the song on that service, or explains that the ID is missing.
+      openUrl: (value, to) =>
+        API + '/open?service=' + service + '&value=' + encodeURIComponent(value) + '&to=' + to,
       mount(element) { box = element; draw(); },
     };
   }

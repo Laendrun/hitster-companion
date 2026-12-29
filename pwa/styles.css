@@ -46,22 +46,36 @@ body {
   display: none;
 }
 
-#platform-buttons {
+#platform-buttons,
+#other-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
   margin-top: 20px;
 }
 
-#platform-buttons button {
+#platform-buttons a,
+#other-buttons a {
   padding: 10px 20px;
-  margin: 0 10px;
-  background: #007bff;
-  color: white;
-  border: none;
+  border: 1px solid #0056b3;
   border-radius: 5px;
-  cursor: pointer;
+  color: #0056b3;
+  text-decoration: none;
 }
 
-#platform-buttons button:hover {
+#platform-buttons a {
   background: #0056b3;
+  color: white;
+}
+
+#other-platforms {
+  margin-top: 20px;
+}
+
+#other-platforms summary {
+  padding: 10px 0;
+  cursor: pointer;
 }
 
 .src {

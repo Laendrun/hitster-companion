@@ -6,6 +6,17 @@ document.addEventListener('DOMContentLoaded', function () {
   const context = canvas.getContext('2d');
   scannerContainer.appendChild(video);
 
+  // Services to listen on, with the address of a song when its ID is known
+  const PLATFORMS = [
+    ['spotify', 'Spotify', id => 'https://open.spotify.com/track/' + id],
+    ['youtube', 'YouTube Music', id => 'https://music.youtube.com/watch?v=' + id],
+    ['deezer', 'Deezer', id => 'https://www.deezer.com/track/' + id],
+    ['apple', 'Apple Music', id => 'https://music.apple.com/song/' + id],
+    ['tidal', 'Tidal', id => 'https://tidal.com/track/' + id],
+    ['amazon', 'Amazon Music', id => 'https://music.amazon.com/tracks/' + id],
+    ['qobuz', 'Qobuz', id => 'https://open.qobuz.com/track/' + id],
+  ];
+
   let stream;
   let included = new Map(); // card code -> song, from assets/songs.json
   const source = SongSources.create({ service: 'hitster', prefix: 'hitster', onChange: () => setStatus('') });
@@ -103,7 +114,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!stream) return; // the camera was stopped meanwhile
     if (song) {
       stopScanner();
-      displaySong(song);
+      displaySong(song, code);
       return;
     }
     setStatus('Carte ' + code + ' introuvable.' + (offline ? ' music.laendrun.ch est injoignable.' : ' Essaie une autre source ci-dessous.'));
@@ -114,18 +125,34 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('scan-status').textContent = text;
   }
 
-  function displaySong(song) {
+  function displaySong(song, code) {
     document.getElementById('song-title').textContent = song.title;
     document.getElementById('song-artist').textContent = song.artist;
     document.getElementById('result').classList.remove('hidden');
-    setPlatform('spotify-btn', 'https://open.spotify.com/track/', song.ids.spotify);
-    setPlatform('ytm-btn', 'https://music.youtube.com/watch?v=', song.ids.youtube);
+
+    // A known ID opens the service directly, without needing music.laendrun.ch.
+    // For the others, music.laendrun.ch finds the ID or shows what is missing.
+    const known = document.getElementById('platform-buttons');
+    const others = document.getElementById('other-buttons');
+    known.textContent = '';
+    others.textContent = '';
+    for (const [key, name, songUrl] of PLATFORMS) {
+      const id = song.ids[key];
+      if (id) known.append(platformLink('Ouvrir sur ' + name, songUrl(encodeURIComponent(id))));
+      else others.append(platformLink(name, source.openUrl(code, key)));
+    }
+    const more = document.getElementById('other-platforms');
+    more.open = !known.children.length;
+    more.classList.toggle('hidden', !others.children.length);
   }
 
-  function setPlatform(buttonId, base, id) {
-    const button = document.getElementById(buttonId);
-    button.classList.toggle('hidden', !id); // downloaded songs may lack one of the two
-    button.onclick = () => window.open(base + encodeURIComponent(id), '_blank');
+  function platformLink(text, href) {
+    const link = document.createElement('a');
+    link.textContent = text;
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    return link;
   }
 
   // Load your dataset
