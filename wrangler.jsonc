@@ -1,5 +1,6 @@
 {
   "name": "hitster-companion",
   "compatibility_date": "2026-12-28",
-  "assets": { "directory": "./pwa" }
+  "assets": { "directory": "./pwa" },
+  "routes": [{ "pattern": "hitster.laendrun.ch", "custom_domain": true }]
 }
