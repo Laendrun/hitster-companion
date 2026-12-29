@@ -7,11 +7,14 @@ document.addEventListener('DOMContentLoaded', function () {
   scannerContainer.appendChild(video);
 
   let stream;
-  let dataset = {};
+  let included = new Map(); // card code -> song, from assets/songs.json
+  const source = SongSources.create({ service: 'hitster', prefix: 'hitster', onChange: () => setStatus('') });
+  source.mount(document.getElementById('song-source'));
 
   startCameraBtn.addEventListener('click', function () {
     startCameraBtn.classList.add('hidden');
     scannerContainer.classList.remove('hidden');
+    setStatus('');
     startScanner();
   });
 
@@ -29,6 +32,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function stopScanner() {
     if (stream) {
       stream.getTracks().forEach(track => track.stop());
+      stream = null;
       scannerContainer.classList.add('hidden');
       startCameraBtn.classList.remove('hidden');
     }
@@ -43,73 +47,84 @@ document.addEventListener('DOMContentLoaded', function () {
       const code = jsQR(imageData.data, imageData.width, imageData.height);
 
       if (code) {
-        const hitsterUrl = code.data;
-        if (isValidHitsterUrl(hitsterUrl)) {
-          const song = findSongByUrl(hitsterUrl);
-          if (song) {
-            stopScanner();
-            displaySong(song);
-            return;
-          } else {
-            console.error('Song not found for URL:', hitsterUrl);
-          }
+        const card = cardCode(code.data);
+        if (card) {
+          handleCard(card);
+          return;
         }
       }
     }
     requestAnimationFrame(scanQR);
   }
 
-  function isValidHitsterUrl(url) {
-    return url.includes('hitstergame.com/');
+  // "fr/aaaa0010/00123", or "fr/00123" for the first cards, whose link has no SKU
+  function cardCode(url) {
+    const m = /hitstergame\.com\/([a-z]{2}(?:-[a-z]{2})?)\/(?:([a-z]{4}\d{4})\/)?(\d{1,5})\/?(?:[?#]|$)/i.exec(url);
+    return m ? [m[1], m[2], m[3].padStart(5, '0')].filter(Boolean).join('/').toLowerCase() : null;
   }
 
-  function findSongByUrl(url) {
-    const parts = url.split('/');
-
-    console.log(parts);
-
-    const language = parts[parts.length - 3];
-    const skuOrCard = parts[parts.length - 2];
-    const cardNumber = parts[parts.length - 1];
-
-    console.log('language', language)
-    console.log('skuOrCard', skuOrCard)
-    console.log('cardNumber', cardNumber)
-
-    const isSkuFormat = !isNaN(cardNumber) && skuOrCard !== 'www.hitstergame.com';
-
-    console.log('isSkuFormat', isSkuFormat)
-
-    let sku, actualCardNumber;
-    if (isSkuFormat) {
-      sku = skuOrCard;
-      actualCardNumber = cardNumber;
-    } else {
-      sku = 'none'; // Default SKU for URLs without SKU
-      actualCardNumber = skuOrCard;
+  function indexIncluded(dataset) {
+    const songs = new Map();
+    for (const [language, { gamesets }] of Object.entries(dataset)) {
+      for (const [sku, { cards }] of Object.entries(gamesets)) {
+        for (const card of cards) {
+          const code = [language, sku === 'none' ? '' : sku, card.CardNumber].filter(Boolean).join('/');
+          songs.set(code, { title: card.name, artist: card.artist, ids: { spotify: card.spotify_id, youtube: card.ytm_id } });
+        }
+      }
     }
+    return songs;
+  }
 
-    const languageData = dataset[language];
-    if (!languageData) return null;
+  function findOnDevice(code) {
+    const saved = source.mode === 'included' ? null : source.savedCards().find(card => card.code === code);
+    return saved || included.get(code) || null;
+  }
 
-    const gameset = languageData.gamesets[sku];
-    if (!gameset) return null;
+  async function findSong(code) {
+    if (source.mode !== 'live') return { song: findOnDevice(code) };
+    try {
+      return { song: await source.lookup(code) || findOnDevice(code) };
+    } catch (err) {
+      return { song: findOnDevice(code), offline: true };
+    }
+  }
 
-    return gameset.cards.find(card => card.CardNumber === actualCardNumber);
+  async function handleCard(code) {
+    if (source.mode === 'live') setStatus('Recherche en cours…');
+    const { song, offline } = await findSong(code);
+    if (!stream) return; // the camera was stopped meanwhile
+    if (song) {
+      stopScanner();
+      displaySong(song);
+      return;
+    }
+    setStatus('Carte ' + code + ' introuvable.' + (offline ? ' music.laendrun.ch est injoignable.' : ' Essaie une autre source ci-dessous.'));
+    setTimeout(() => requestAnimationFrame(scanQR), 2000); // so a card held in view isn't looked up on every frame
+  }
+
+  function setStatus(text) {
+    document.getElementById('scan-status').textContent = text;
   }
 
   function displaySong(song) {
-    document.getElementById('song-title').textContent = song.name;
+    document.getElementById('song-title').textContent = song.title;
     document.getElementById('song-artist').textContent = song.artist;
     document.getElementById('result').classList.remove('hidden');
-    document.getElementById('spotify-btn').onclick = () => window.open(song.spotify_url, '_blank');
-    document.getElementById('ytm-btn').onclick = () => window.open(song.ytm_url, '_blank');
+    setPlatform('spotify-btn', 'https://open.spotify.com/track/', song.ids.spotify);
+    setPlatform('ytm-btn', 'https://music.youtube.com/watch?v=', song.ids.youtube);
+  }
+
+  function setPlatform(buttonId, base, id) {
+    const button = document.getElementById(buttonId);
+    button.classList.toggle('hidden', !id); // downloaded songs may lack one of the two
+    button.onclick = () => window.open(base + encodeURIComponent(id), '_blank');
   }
 
   // Load your dataset
   fetch('assets/songs.json')
     .then(response => response.json())
     .then(data => {
-      dataset = data;
+      included = indexIncluded(data);
     });
 });

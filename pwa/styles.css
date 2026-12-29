@@ -63,3 +63,69 @@ body {
 #platform-buttons button:hover {
   background: #0056b3;
 }
+
+.src {
+  margin-top: 30px;
+  text-align: left;
+}
+
+.src summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+.src-modes {
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+
+.src-modes legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.src-mode,
+.src-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.src-mode {
+  flex-wrap: nowrap;
+  cursor: pointer;
+}
+
+.src-text {
+  flex: 1 1 180px;
+}
+
+.src-text b,
+.src-text small {
+  display: block;
+}
+
+.src-text small {
+  color: #595959;
+}
+
+.src-btn {
+  padding: 10px 14px;
+  background: white;
+  color: #0056b3;
+  border: 1px solid #0056b3;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.src > div > .src-btn {
+  margin-top: 10px;
+}
+
+.src-btn:disabled {
+  opacity: 0.5;
+}

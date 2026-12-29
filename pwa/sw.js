@@ -1,8 +1,9 @@
-const CACHE_NAME = 'hitster-pwa-v1';
+const CACHE_NAME = 'hitster-pwa-v2';
 const urlsToCache = [
   '/',
   '/index.html',
   '/app.js',
+  '/sources.js',
   '/styles.css',
   '/assets/songs.json'
 ];

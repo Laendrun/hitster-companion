@@ -1,0 +1,7 @@
+{
+  // Static site on Cloudflare Pages, no build step.
+  // "name" must match the name of the Pages project.
+  "name": "hitster-companion",
+  "compatibility_date": "2026-12-28",
+  "pages_build_output_dir": "./pwa"
+}

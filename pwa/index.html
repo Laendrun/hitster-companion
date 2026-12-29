@@ -13,6 +13,7 @@
   <h1>Hitster Companion</h1>
   <button id="start-camera-btn">Démarrer le scanner</button>
   <div id="scanner-container" class="hidden"></div>
+  <p id="scan-status" role="status"></p>
   <div id="result" class="hidden">
     <h2 id="song-title"></h2>
     <p id="song-artist"></p>
@@ -21,7 +22,12 @@
       <button id="ytm-btn">Ouvrir sur YouTube Music</button>
     </div>
   </div>
+  <details class="src">
+    <summary>Choisir la source des chansons</summary>
+    <div id="song-source"></div>
+  </details>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="sources.js"></script>
   <script src="app.js"></script>
 </body>
 
