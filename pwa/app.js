@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', function () {
   startCameraBtn.addEventListener('click', function () {
     startCameraBtn.classList.add('hidden');
     scannerContainer.classList.remove('hidden');
+    document.getElementById('result').classList.add('hidden');
     setStatus('');
     startScanner();
   });
@@ -117,12 +118,20 @@ document.addEventListener('DOMContentLoaded', function () {
       displaySong(song, code);
       return;
     }
-    setStatus('Carte ' + code + ' introuvable.' + (offline ? ' music.laendrun.ch est injoignable.' : ' Essaie une autre source ci-dessous.'));
-    setTimeout(() => requestAnimationFrame(scanQR), 2000); // so a card held in view isn't looked up on every frame
+    stopScanner();
+    if (offline) {
+      setStatus('Carte ' + code + ' introuvable sur cet appareil, et music.laendrun.ch est injoignable.');
+      return;
+    }
+    setStatus('Carte ' + code + ' introuvable. Essaie une autre source ci-dessous, ou propose la chanson.');
+    const link = platformLink('Proposer cette chanson', source.proposeUrl(code));
+    link.id = 'propose-link';
+    document.getElementById('scan-status').after(link);
   }
 
   function setStatus(text) {
     document.getElementById('scan-status').textContent = text;
+    document.getElementById('propose-link')?.remove();
   }
 
   function displaySong(song, code) {

@@ -9,6 +9,7 @@
  *   src.savedCards()    cards of every downloaded list
  *   src.lookup(value)   card, or null when the API does not know it; throws when offline
  *   src.openUrl(value, 'deezer')  address that opens the card's song on a service
+ *   src.proposeUrl(value)  address of the form to propose an unknown card
  *   src.mount(element)  draws the settings
  *
  * A card is { code, title, artist, year, ids: { youtube, spotify, ... } }.
@@ -16,7 +17,8 @@
 (function (root) {
   'use strict';
 
-  const API = 'https://music.laendrun.ch/api';
+  const SITE = 'https://music.laendrun.ch';
+  const API = SITE + '/api';
   const TIMEOUT = 8000;
   const MODES = [
     ['included', 'Liste incluse', 'Fournie avec l’application, fonctionne hors ligne.'],
@@ -204,6 +206,7 @@
       // Page to open in a tab: goes to the song on that service, or explains that the ID is missing.
       openUrl: (value, to) =>
         API + '/open?service=' + service + '&value=' + encodeURIComponent(value) + '&to=' + to,
+      proposeUrl: (value) => SITE + '/#propose?service=' + service + '&value=' + encodeURIComponent(value),
       mount(element) { box = element; draw(); },
     };
   }
